@@ -3,168 +3,296 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>今天吃什么 · 随机轮盘</title>
+<title>今天吃什么 · 命运轮盘</title>
 <style>
   :root {
-    --ink: #1f2430;
-    --muted: #6b7280;
-    --bg: #f6f7fb;
-    --card: #ffffff;
-    --line: #e6e8ef;
+    --ink: #e8ecf8;
+    --ink-2: #a8b1cc;
+    --muted: #7a85a8;
+    --bg-0: #0a0d1a;
+    --bg-1: #131836;
+    --card: rgba(20, 26, 58, .72);
+    --card-2: rgba(30, 38, 78, .65);
+    --line: rgba(255,255,255,.08);
+    --line-2: rgba(255,255,255,.14);
     --accent: #ff5a3d;
     --accent-2: #ffb02e;
+    --neon: #4de3ff;
+    --purple: #a46bff;
+    --pink: #ff5db1;
     --ok: #2fbf71;
+    --bad: #ff4d4d;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; min-height: 100%; }
   body {
     font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
-    background: var(--bg);
     color: var(--ink);
+    background:
+      radial-gradient(1200px 600px at 20% -10%, rgba(80, 110, 255, .18), transparent 60%),
+      radial-gradient(900px 500px at 90% 10%, rgba(255, 93, 177, .16), transparent 60%),
+      radial-gradient(800px 700px at 50% 110%, rgba(77, 227, 255, .14), transparent 60%),
+      linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
     -webkit-font-smoothing: antialiased;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 24px 16px 48px;
+    padding: 28px 16px 56px;
+    overflow-x: hidden;
   }
+
+  /* floating particles */
+  .particle-layer {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .particle-layer span {
+    position: absolute;
+    display: block;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), rgba(120,180,255,0) 70%);
+    opacity: .55;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(110vh) translateX(0) scale(.6); opacity: 0; }
+    10%  { opacity: .7; }
+    90%  { opacity: .5; }
+    100% { transform: translateY(-10vh) translateX(40px) scale(1.2); opacity: 0; }
+  }
+
   header {
     text-align: center;
-    margin-bottom: 12px;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 2;
   }
   header h1 {
-    margin: 0 0 6px;
-    font-size: 28px;
-    letter-spacing: 1px;
+    margin: 0 0 8px;
+    font-size: 32px;
+    letter-spacing: 4px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #4de3ff 0%, #a46bff 45%, #ff5db1 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 24px rgba(120, 100, 255, .35);
   }
   header p {
     margin: 0;
-    color: var(--muted);
+    color: var(--ink-2);
     font-size: 14px;
+    letter-spacing: 1px;
   }
+
   main {
     width: 100%;
-    max-width: 960px;
+    max-width: 1080px;
     display: grid;
     grid-template-columns: 1fr;
     gap: 24px;
+    position: relative;
+    z-index: 2;
   }
   @media (min-width: 960px) {
-    main { grid-template-columns: 520px 1fr; align-items: start; }
+    main { grid-template-columns: 560px 1fr; align-items: start; }
   }
 
   .card {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 8px 24px rgba(20, 24, 40, 0.06);
+    border-radius: 20px;
+    padding: 22px;
+    backdrop-filter: blur(10px);
+    box-shadow:
+      0 20px 60px rgba(0,0,0,.45),
+      0 0 0 1px rgba(255,255,255,.03) inset;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.05), transparent 30%);
+    pointer-events: none;
   }
 
   .wheel-wrap {
     position: relative;
     aspect-ratio: 1 / 1;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .wheel-glow {
+    position: absolute;
+    inset: 4%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, rgba(77,227,255,.35), rgba(164,107,255,.18) 55%, transparent 75%);
+    filter: blur(18px);
+    z-index: 0;
+    animation: breathe 3.2s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    50% { opacity: .55; transform: scale(1.05); }
   }
   canvas {
     width: 100%;
     height: 100%;
     display: block;
+    position: relative;
+    z-index: 1;
   }
   .pointer {
     position: absolute;
-    top: -6px;
+    top: -10px;
     left: 50%;
     transform: translateX(-50%);
-    width: 0;
-    height: 0;
-    border-left: 14px solid transparent;
-    border-right: 14px solid transparent;
-    border-top: 26px solid var(--accent);
-    filter: drop-shadow(0 4px 6px rgba(0,0,0,.15));
-    z-index: 3;
+    width: 0; height: 0;
+    border-left: 16px solid transparent;
+    border-right: 16px solid transparent;
+    border-top: 30px solid var(--neon);
+    filter: drop-shadow(0 0 10px rgba(77,227,255,.7));
+    z-index: 4;
+  }
+  .pointer::after {
+    content: "";
+    position: absolute;
+    top: -34px; left: 50%;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--neon);
+    transform: translateX(-50%);
+    box-shadow: 0 0 14px var(--neon);
   }
   .hub {
     position: absolute;
     top: 50%; left: 50%;
-    width: 84px; height: 84px;
+    width: 96px; height: 96px;
     transform: translate(-50%, -50%);
     border-radius: 50%;
-    background: var(--card);
-    border: 3px solid var(--accent);
+    background: radial-gradient(circle at 30% 30%, #1a2148, #0c1028 70%);
+    border: 2px solid rgba(255,255,255,.12);
+    box-shadow:
+      0 0 0 4px rgba(77,227,255,.18),
+      0 0 30px rgba(77,227,255,.35),
+      0 8px 24px rgba(0,0,0,.5);
     display: grid;
     place-items: center;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    z-index: 2;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    z-index: 3;
     user-select: none;
+    color: var(--neon);
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .2s ease;
   }
+  .hub:hover { transform: translate(-50%, -50%) scale(1.04); box-shadow: 0 0 0 6px rgba(77,227,255,.25), 0 0 40px rgba(77,227,255,.55), 0 8px 24px rgba(0,0,0,.5); }
   .hub:active { transform: translate(-50%, -50%) scale(.96); }
-  .hub.spinning { animation: pulse .5s ease-in-out infinite; }
-  @keyframes pulse { 50% { border-color: var(--accent-2); } }
+  .hub.spinning { animation: hubPulse .6s ease-in-out infinite; }
+  @keyframes hubPulse {
+    50% { box-shadow: 0 0 0 8px rgba(255,93,177,.35), 0 0 50px rgba(255,93,177,.7); }
+  }
 
   .result {
-    margin-top: 14px;
-    min-height: 56px;
+    margin-top: 16px;
+    min-height: 64px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
   }
   .result .badge {
-    background: #fff3ef;
-    color: var(--accent);
+    background: rgba(77,227,255,.12);
+    color: var(--neon);
+    border: 1px solid rgba(77,227,255,.35);
     border-radius: 999px;
     padding: 4px 12px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(77,227,255,.5);
+  }
+  .result .badge.bad {
+    background: rgba(255,77,77,.12);
+    color: var(--bad);
+    border-color: rgba(255,77,77,.4);
+    text-shadow: 0 0 8px rgba(255,77,77,.5);
   }
   .result .text {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--ink);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, #fff, #a8b1cc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 18px rgba(255,255,255,.15);
   }
-  .result .text.idle { color: var(--muted); font-weight: 500; }
+  .result .text.bad {
+    background: linear-gradient(90deg, #ff4d4d, #ff8f6b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 18px rgba(255,77,77,.45);
+    animation: shake .5s ease;
+  }
+  .result .text.idle { background: none; color: var(--muted); font-weight: 500; font-size: 18px; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px) rotate(-2deg); }
+    75% { transform: translateX(6px) rotate(2deg); }
+  }
 
   .actions {
     display: flex;
     gap: 10px;
-    margin-top: 14px;
+    margin-top: 16px;
     flex-wrap: wrap;
+    justify-content: center;
   }
   button.btn {
-    border: 1px solid var(--line);
-    background: #fff;
+    border: 1px solid var(--line-2);
+    background: rgba(255,255,255,.04);
     color: var(--ink);
-    padding: 10px 14px;
-    border-radius: 10px;
+    padding: 10px 16px;
+    border-radius: 12px;
     font-size: 14px;
     cursor: pointer;
     transition: all .15s ease;
+    letter-spacing: .5px;
   }
-  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.btn:hover { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 14px rgba(77,227,255,.25); }
   button.btn.primary {
-    background: var(--accent);
+    background: linear-gradient(135deg, #ff5a3d 0%, #a46bff 100%);
     color: #fff;
-    border-color: var(--accent);
-    font-weight: 600;
+    border: none;
+    font-weight: 700;
+    letter-spacing: 1px;
+    box-shadow: 0 6px 24px rgba(255,90,61,.35);
   }
-  button.btn.primary:hover { background: #ff7258; color: #fff; }
-  button.btn:disabled { opacity: .55; cursor: not-allowed; }
+  button.btn.primary:hover { filter: brightness(1.08); color: #fff; }
+  button.btn:disabled { opacity: .5; cursor: not-allowed; }
 
   h2 {
     margin: 0 0 12px;
-    font-size: 16px;
-    color: var(--muted);
+    font-size: 14px;
+    color: var(--ink-2);
     font-weight: 600;
-    letter-spacing: 1px;
+    letter-spacing: 2px;
   }
-  .group { margin-bottom: 16px; }
+  .group { margin-bottom: 18px; }
   .group .label {
     font-size: 13px;
     font-weight: 600;
-    color: var(--muted);
-    margin-bottom: 6px;
+    color: var(--ink-2);
+    margin-bottom: 8px;
     letter-spacing: .5px;
   }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -172,15 +300,15 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: #fff;
-    border: 1px solid var(--line);
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--line-2);
     color: var(--ink);
-    padding: 6px 10px 6px 12px;
+    padding: 6px 10px 6px 14px;
     border-radius: 999px;
     font-size: 13px;
-    transition: all .12s ease;
+    transition: all .15s ease;
   }
-  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip:hover { border-color: var(--neon); color: var(--neon); }
   .chip .x {
     background: transparent;
     border: none;
@@ -188,65 +316,100 @@
     font-size: 14px;
     line-height: 1;
     cursor: pointer;
-    padding: 2px 4px;
-    border-radius: 4px;
+    padding: 2px 6px;
+    border-radius: 6px;
   }
-  .chip .x:hover { background: #ffe8e3; color: var(--accent); }
+  .chip .x:hover { background: rgba(255,77,77,.18); color: var(--bad); }
   .chip.on {
-    background: #fff3ef;
-    border-color: var(--accent);
-    color: var(--accent);
+    background: rgba(77,227,255,.12);
+    border-color: rgba(77,227,255,.45);
+    color: var(--neon);
   }
-  .add-row { display: flex; gap: 8px; margin-top: 8px; }
+  .chip.bad {
+    background: rgba(255,77,77,.08);
+    border-color: rgba(255,77,77,.35);
+    color: #ff8f6b;
+  }
+  .chip.bad.on {
+    background: rgba(255,77,77,.18);
+    border-color: rgba(255,77,77,.55);
+    color: var(--bad);
+  }
+  .chip .flag {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255,77,77,.18);
+    color: var(--bad);
+    font-weight: 700;
+  }
+
+  .add-row { display: flex; gap: 8px; margin-top: 10px; }
   .add-row input {
     flex: 1;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 10px 12px;
+    border: 1px solid var(--line-2);
+    background: rgba(255,255,255,.03);
+    border-radius: 12px;
+    padding: 10px 14px;
     font-size: 14px;
     outline: none;
+    color: var(--ink);
   }
-  .add-row input:focus { border-color: var(--accent); }
+  .add-row input:focus { border-color: var(--neon); box-shadow: 0 0 0 3px rgba(77,227,255,.12); }
+  .add-row input::placeholder { color: var(--muted); }
   .add-row button {
-    border: 1px solid var(--line);
-    background: #fff;
-    border-radius: 10px;
-    padding: 10px 14px;
+    border: 1px solid var(--line-2);
+    background: rgba(255,255,255,.04);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 10px 16px;
     font-size: 14px;
     cursor: pointer;
   }
-  .add-row button:hover { border-color: var(--accent); color: var(--accent); }
+  .add-row button:hover { border-color: var(--neon); color: var(--neon); }
+  .add-row .bad-toggle {
+    width: 32px;
+    font-size: 18px;
+    background: rgba(255,77,77,.08);
+    border-color: rgba(255,77,77,.35);
+    color: #ff8f6b;
+  }
+  .add-row .bad-toggle:hover { background: rgba(255,77,77,.18); color: var(--bad); }
 
   .tip {
     font-size: 12px;
-    color: var(--muted);
-    line-height: 1.7;
-    margin-top: 14px;
-    padding: 12px;
-    background: #f8f9fc;
-    border-radius: 10px;
-    border: 1px dashed var(--line);
+    color: var(--ink-2);
+    line-height: 1.8;
+    margin-top: 16px;
+    padding: 14px;
+    background: rgba(255,255,255,.03);
+    border-radius: 12px;
+    border: 1px dashed var(--line-2);
   }
-  .tip b { color: var(--ink); }
+  .tip b { color: var(--neon); }
+  .tip .bad-ink { color: var(--bad); }
 
   .history { margin-top: 18px; }
   .history ul {
     list-style: none;
     padding: 0;
     margin: 0;
-    max-height: 200px;
+    max-height: 220px;
     overflow: auto;
     font-size: 13px;
   }
+  .history ul::-webkit-scrollbar { width: 6px; }
+  .history ul::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 3px; }
   .history li {
     display: flex;
     justify-content: space-between;
     padding: 8px 4px;
     border-bottom: 1px dashed var(--line);
+    gap: 10px;
   }
   .history li:last-child { border-bottom: none; }
-  .history .t { color: var(--muted); font-size: 12px; }
-
+  .history li.bad span:first-child { color: var(--bad); font-weight: 600; }
+  .history .t { color: var(--muted); font-size: 12px; flex-shrink: 0; }
   .reset {
     margin-top: 10px;
     font-size: 12px;
@@ -255,18 +418,110 @@
     border: none;
     cursor: pointer;
   }
-  .reset:hover { color: var(--accent); }
+  .reset:hover { color: var(--neon); }
+
+  /* collection panel */
+  .collect {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .collect .tile {
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    transition: all .15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .collect .tile::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.05), transparent 50%);
+    pointer-events: none;
+  }
+  .collect .tile .num {
+    font-size: 34px;
+    font-weight: 800;
+    background: linear-gradient(180deg, #fff, var(--neon));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 16px rgba(77,227,255,.35);
+    line-height: 1;
+  }
+  .collect .tile .lbl {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--ink-2);
+    letter-spacing: 1px;
+  }
+  .collect .tile.bad .num {
+    background: linear-gradient(180deg, #fff, var(--bad));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 16px rgba(255,77,77,.45);
+  }
+  .collect .tile.total .num {
+    background: linear-gradient(180deg, #fff, var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 16px rgba(255,176,46,.45);
+  }
+  .collect .tile .progress {
+    margin-top: 10px;
+    height: 6px;
+    background: rgba(255,255,255,.08);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .collect .tile .progress i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon), var(--purple));
+    transition: width .4s ease;
+  }
+  .collect .tile.bad .progress i { background: linear-gradient(90deg, var(--bad), var(--pink)); }
+  .collect .tile.total .progress i { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .collect .tile .pct {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  footer {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 1px;
+    z-index: 2;
+  }
 </style>
 </head>
 <body>
+<div class="particle-layer" id="particles"></div>
+<canvas class="confetti-layer" id="confetti"></canvas>
+
 <header>
-  <h1>🍽️ 今天吃什么 · 随机轮盘</h1>
-  <p>选几类、点中心按钮开转，命运交给转盘</p>
+  <h1>命运轮盘 · 今天吃什么</h1>
+  <p>85% 美食 · 15% 恶意满满 · 收集全部菜品成为美食家</p>
 </header>
 
 <main>
   <section class="card">
     <div class="wheel-wrap">
+      <div class="wheel-glow"></div>
       <div class="pointer"></div>
       <canvas id="wheel" width="520" height="520"></canvas>
       <button class="hub" id="hub" title="点击或按空格旋转">
@@ -276,29 +531,33 @@
 
     <div class="result">
       <span class="badge" id="badge">待命</span>
-      <span class="text idle" id="result">点击「转」或按空格键开始</span>
+      <span class="text idle" id="result">点「转」或按空格键，看看今天命运怎么安排</span>
     </div>
 
     <div class="actions">
       <button class="btn primary" id="spin">🎲 随机抽一个</button>
       <button class="btn" id="reroll">再来一次</button>
-      <button class="btn" id="clearHistory">清空历史</button>
+      <button class="btn" id="resetAll">重置数据</button>
     </div>
 
     <div class="history">
-      <h2>今日记录</h2>
-      <ul id="historyList"><li style="color:var(--muted)">还没有记录</li></ul>
-      <button class="reset" id="resetHistory">重置记录</button>
+      <h2>最近抽签记录</h2>
+      <ul id="historyList"></ul>
+      <button class="reset" id="clearHistory">清空记录</button>
     </div>
   </section>
 
   <section class="card">
     <div class="group">
-      <div class="label">📋 菜品列表（点 ✕ 可移除）</div>
+      <div class="label">📋 菜品列表（✕ 可移除，<span style="color:var(--bad)">⚡ 恶意</span> 标识为陷阱）</div>
       <div class="chips" id="dishChips"></div>
       <div class="add-row">
-        <input id="newDish" placeholder="输入新菜名，回车或点添加" />
+        <input id="newDish" placeholder="输入新菜名" />
+        <button class="bad-toggle" id="markBad" title="把新菜标为恶意" style="opacity:.55">⚡</button>
         <button id="addDish">＋ 添加</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">
+        点 ⚡ 让新菜进入「恶意池」，抽签时 15% 概率从恶意池抽。
       </div>
     </div>
 
@@ -308,49 +567,56 @@
     </div>
 
     <div class="tip">
-      <b>玩法</b>：在右侧勾选想参与的类别，把不想要的菜删掉，点「随机抽一个」或按 <b>空格</b>。每次旋转会随机挑一个<b>菜</b>（不是类别），结果会记录在「今日记录」里。<br/>
-      菜品和类别保存在浏览器本地，刷新不会丢。
+      <b>玩法</b>：每次旋转，<b>85%</b> 概率随机一个普通菜，<b class="bad-ink">15%</b> 概率从恶意池里抽一个不好吃的。<br/>
+      收集统计保存在浏览器本地：抽到越多不同菜，解锁越多成就。
     </div>
+  </section>
+
+  <section class="card" style="width:100%">
+    <h2 style="font-size:15px">🏆 收集进度</h2>
+    <div class="collect" id="collect"></div>
   </section>
 </main>
 
+<footer>纯前端 · 数据存本地 · 分享链接即可玩</footer>
+
 <script>
 (() => {
-  const STORAGE_KEY = 'food-wheel-v1';
+  const STORAGE_KEY = 'food-wheel-v2';
 
-  const DEFAULTS = {
-    dishes: [
-      '兰州拉面','螺蛳粉','沙县鸡腿饭','黄焖鸡米饭','麻辣烫','火锅','烧烤',
-      '寿司','日料定食','披萨','意面','汉堡','墨西哥卷','泰式冬阴功','咖喱饭',
-      '水煮鱼','酸菜鱼','回锅肉','糖醋里脊','小炒黄牛肉','剁椒鱼头','红烧肉',
-      '番茄牛腩','麻婆豆腐','地三鲜','宫保鸡丁','鱼香肉丝','葱爆牛肉','清蒸鲈鱼',
-      '烤鸭','烧鹅','潮汕牛肉丸','武汉热干面','重庆小面','扬州炒饭','馄饨','生煎'
-    ],
-    categories: {
-      '中式热菜':   ['水煮鱼','酸菜鱼','回锅肉','糖醋里脊','小炒黄牛肉','剁椒鱼头','红烧肉','番茄牛腩','麻婆豆腐','地三鲜','宫保鸡丁','鱼香肉丝','葱爆牛肉','清蒸鲈鱼'],
-      '面食/粉':    ['兰州拉面','螺蛳粉','武汉热干面','重庆小面','黄焖鸡米饭','沙县鸡腿饭','扬州炒饭'],
-      '西式/快餐':  ['寿司','日料定食','披萨','意面','汉堡','墨西哥卷'],
-      '东南亚':    ['泰式冬阴功','咖喱饭'],
-      '火锅/烧烤':  ['火锅','烧烤','潮汕牛肉丸'],
-      '粤式/烧腊':  ['烤鸭','烧鹅'],
-      '小吃/汤':    ['麻辣烫','馄饨','生煎']
-    },
-    active: new Set(Object.keys({
-      '中式热菜':1,'面食/粉':1,'西式/快餐':1,'东南亚':1,'火锅/烧烤':1,'粤式/烧腊':1,'小吃/汤':1
-    })),
-    history: []
+  // ---- Defaults ----
+  const NORMAL_CATEGORIES = {
+    '中式热菜':   ['水煮鱼','酸菜鱼','回锅肉','糖醋里嘴','小炒黄牛肉','剁椒鱼头','红烧肉','番茄牛腩','麻婆豆腐','地三鲜','宫保鸡丁','鱼香肉丝','葱爆牛肉','清蒸鲈鱼'],
+    '面食/粉':    ['兰州拉面','螺蛳粉','武汉热干面','重庆小面','黄焖鸡米饭','沙县鸡腿饭','扬州炒饭'],
+    '西式/快餐':  ['寿司','日料定食','披萨','意面','汉堡','墨西哥卷'],
+    '东南亚':    ['泰式冬阴功','咖喱饭'],
+    '火锅/烧烤':  ['火锅','烧烤','潮汕牛肉丸'],
+    '粤式/烧腊':  ['烤鸭','烧鹅'],
+    '小吃/汤':    ['麻辣烫','馄饨','生煎']
+  };
+  const BAD_CATEGORIES = {
+    '恶意·黑暗料理': ['老干妈拌方便面','蟑螂蛋白糕','辣条配可乐','臭豆腐配螺蛳粉','生腌活虾','香菜味冰淇淋','火锅底料拌沙拉','泡面汤泡饭','老坛酸菜配冰棍','五香豆腐乳夹吐司']
   };
 
-  const state = load();
+  const DEFAULTS = {
+    dishes: Object.values(NORMAL_CATEGORIES).flat().concat(Object.values(BAD_CATEGORIES).flat()),
+    badDishes: Object.values(BAD_CATEGORIES).flat(),
+    categories: Object.assign({}, NORMAL_CATEGORIES, BAD_CATEGORIES),
+    active: new Set([...Object.keys(NORMAL_CATEGORIES), ...Object.keys(BAD_CATEGORIES)]),
+    history: [],
+    collected: []   // array of unique dish names
+  };
 
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(DEFAULTS);
-      const parsed = JSON.parse(raw);
-      parsed.active = new Set(parsed.active || []);
-      parsed.history = parsed.history || [];
-      return parsed;
+      const p = JSON.parse(raw);
+      p.active = new Set(p.active || []);
+      p.badDishes = p.badDishes || [];
+      p.collected = p.collected || [];
+      p.history = p.history || [];
+      return p;
     } catch {
       return structuredClone(DEFAULTS);
     }
@@ -358,11 +624,15 @@
   function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       dishes: state.dishes,
+      badDishes: state.badDishes,
       categories: state.categories,
       active: [...state.active],
-      history: state.history
+      history: state.history,
+      collected: state.collected
     }));
   }
+
+  const state = load();
 
   // ---- Canvas wheel ----
   const canvas = document.getElementById('wheel');
@@ -376,23 +646,30 @@
     drawWheel(rotation);
   }
 
-  const PALETTE = ['#ff5a3d','#ffb02e','#2fbf71','#4a90e2','#9b59b6','#e84393','#1abc9c','#f39c12'];
+  const PALETTE = [
+    '#ff5a3d','#ffb02e','#2fbf71','#4a90e2','#9b59b6','#e84393','#1abc9c','#f39c12',
+    '#4de3ff','#a46bff'
+  ];
+  const BAD_PALETTE = ['#ff3860','#ff5a3d','#8b2c2c','#4a0e1e','#5c1a1a','#a43232'];
 
-  let rotation = 0;          // current radians
+  let rotation = 0;
   let targetRotation = 0;
   let spinning = false;
-  let spinSpeed = 0;
-  let lastPick = null;        // { dish, index }
-  let historyTimer = null;
+  let lastPick = null;
 
   function allDishes() {
     const set = new Set();
     for (const cat of state.active) {
       for (const d of (state.categories[cat] || [])) set.add(d);
     }
-    // any extra dishes not in a category
-    for (const d of state.dishes) if (!Object.values(state.categories).flat().includes(d)) set.add(d);
+    for (const d of state.dishes) {
+      const inAnyCat = Object.values(state.categories).some(arr => arr.includes(d));
+      if (!inAnyCat) set.add(d);
+    }
     return [...set];
+  }
+  function isBad(dish) {
+    return state.badDishes.includes(dish);
   }
 
   function sliceCount() {
@@ -402,37 +679,66 @@
   function drawWheel(angle) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const cx = w / 2, cy = h / 2;
-    const r = Math.min(w, h) / 2 - 12;
+    const r = Math.min(w, h) / 2 - 14;
     ctx.clearRect(0, 0, w, h);
 
     const dishes = allDishes();
     const n = dishes.length;
-    const slice = (Math.PI * 2) / Math.max(n, 1);
+
+    // outer glow ring
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 8, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(77,227,255,.18)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
 
     if (n === 0) {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#f1f2f6';
+      ctx.fillStyle = 'rgba(30,38,78,.5)';
       ctx.fill();
-      ctx.fillStyle = '#9aa0b4';
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.fillStyle = '#7a85a8';
+      ctx.font = '14px "PingFang SC","Microsoft YaHei",sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('先在右侧勾选至少一个类别', cx, cy);
       return;
     }
 
+    const slice = (Math.PI * 2) / n;
+
     for (let i = 0; i < n; i++) {
+      const bad = isBad(dishes[i]);
       const start = angle + i * slice - Math.PI / 2 - slice / 2;
       const end   = start + slice;
+
+      // slice body
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, r, start, end);
       ctx.closePath();
-      ctx.fillStyle = PALETTE[i % PALETTE.length];
+
+      // gradient fill
+      const midX = cx + Math.cos(start + slice/2) * r * .55;
+      const midY = cy + Math.sin(start + slice/2) * r * .55;
+      const grad = ctx.createRadialGradient(cx, cy, r*.2, cx, cy, r);
+      if (bad) {
+        const c = BAD_PALETTE[i % BAD_PALETTE.length];
+        grad.addColorStop(0, shade(c, -28));
+        grad.addColorStop(1, shade(c, -55));
+      } else {
+        const c = PALETTE[i % PALETTE.length];
+        grad.addColorStop(0, shade(c, 14));
+        grad.addColorStop(1, shade(c, -32));
+      }
+      ctx.fillStyle = grad;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.65)';
-      ctx.lineWidth = 1.5;
+
+      // slice border (thicker for bad)
+      ctx.strokeStyle = bad ? 'rgba(255,80,80,.55)' : 'rgba(255,255,255,.32)';
+      ctx.lineWidth = bad ? 2.5 : 1.5;
       ctx.stroke();
 
       // label
@@ -441,21 +747,53 @@
       ctx.rotate(start + slice / 2);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fff';
-      ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = bad ? '#ffd9d9' : '#fff';
+      ctx.font = (bad ? '700 ' : '600 ') + '13px "PingFang SC","Microsoft YaHei",sans-serif';
       const label = dishes[i].length > 8 ? dishes[i].slice(0, 8) + '…' : dishes[i];
-      ctx.fillText(label, 18, 0);
+      if (bad) {
+        // add a small "⚡" prefix
+        ctx.fillText('⚡' + label, 18, 0);
+      } else {
+        ctx.fillText(label, 18, 0);
+      }
       ctx.restore();
     }
 
-    // subtle inner ring
+      // inner ring
     ctx.beginPath();
-    ctx.arc(cx, cy, 46, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+    const ringGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 52);
+    ringGrad.addColorStop(0, '#1a2148');
+    ringGrad.addColorStop(1, '#0c1028');
+    ctx.fillStyle = ringGrad;
     ctx.fill();
-    ctx.strokeStyle = PALETTE[0];
+    ctx.strokeStyle = 'rgba(77,227,255,.5)';
     ctx.lineWidth = 3;
     ctx.stroke();
+
+    // tick marks around the rim
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2 + angle;
+      const x1 = cx + Math.cos(a) * (r - 4);
+      const y1 = cy + Math.sin(a) * (r - 4);
+      const x2 = cx + Math.cos(a) * r;
+      const y2 = cy + Math.sin(a) * r;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.strokeStyle = 'rgba(255,255,255,.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  function shade(hex, pct) {
+    // hex like #rrggbb; pct -100..100
+    const c = hex.replace('#','');
+    const n = parseInt(c, 16);
+    let r = (n >> 16) & 0xff, g = (n >> 8) & 0xff, b = n & 0xff;
+    const f = (v) => Math.max(0, Math.min(255, Math.round(v + (v * pct) / 100)));
+    r = f(r); g = f(g); b = f(b);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
   }
 
   function topDishIndex() {
@@ -463,14 +801,9 @@
     if (!dishes.length) return -1;
     const n = dishes.length;
     const slice = (Math.PI * 2) / n;
-    // slice i is centered at angle offset i*slice from top
-    // pointer is at top (-90°). We need the slice whose center is closest to the pointer.
-    // local angle of pointer relative to wheel: -Math.PI/2 - rotation
-    const local = (-Math.PI / 2 - rotation) % (Math.PI * 2);
+    const local = ((-Math.PI / 2 - rotation) % (Math.PI * 2));
     const norm = ((local % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    // slice i center in local coords: i * slice
     let idx = Math.round(norm / slice) % n;
-    // handle off-by-one near the boundary
     if (idx >= n) idx = 0;
     return idx;
   }
@@ -485,29 +818,32 @@
     if (spinning) return;
     const dishes = allDishes();
     if (dishes.length < 1) {
-      flashResult('请先勾选至少一个类别', true);
+      flashResult('请先勾选至少一个类别', true, false);
       return;
     }
 
-    const targetIdx = pickRandomDish();
+    // 15% chance to force a bad dish
+    const badPool = dishes.filter(isBad);
+    const normalPool = dishes.filter(d => !isBad(d));
+    let targetIdx;
+    if (badPool.length && Math.random() < 0.15) {
+      targetIdx = dishes.indexOf(badPool[Math.floor(Math.random() * badPool.length)]);
+    } else if (normalPool.length) {
+      targetIdx = dishes.indexOf(normalPool[Math.floor(Math.random() * normalPool.length)]);
+    } else {
+      targetIdx = Math.floor(Math.random() * dishes.length);
+    }
+
     const n = dishes.length;
     const slice = (Math.PI * 2) / n;
-    // we want the chosen slice to land at the top after the spin
-    // target local angle of slice center = -targetIdx*slice (relative to top)
-    // choose a total rotation = current + (some spins) + delta
     const extraSpins = 4 + Math.floor(Math.random() * 4);
-    const currentLocal = ((-rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    const targetLocal = (-targetIdx * slice + Math.PI * 2 * extraSpins);
-    // we want final rotation R such that -R ≡ targetLocal (mod 2π)
-    // i.e. R ≡ -targetLocal (mod 2π)
+    const targetLocal = -targetIdx * slice + Math.PI * 2 * extraSpins;
     const desiredR = -targetLocal;
-    // normalize so we always move forward (rotation increases)
     const currentR = rotation;
     let delta = desiredR - currentR;
     delta = delta % (Math.PI * 2);
     if (delta <= 0) delta += Math.PI * 2;
     targetRotation = currentR + extraSpins * Math.PI * 2 + delta;
-    // add a small random jitter so the pointer isn't exactly centered
     targetRotation += (Math.random() - 0.5) * slice * 0.6;
 
     spinning = true;
@@ -515,17 +851,24 @@
     document.getElementById('spin').disabled = true;
     document.getElementById('reroll').disabled = true;
 
-    animateTo(targetRotation, 3.2, () => {
+    animateTo(targetRotation, 3.4, () => {
       spinning = false;
       document.getElementById('hub').classList.remove('spinning');
       document.getElementById('spin').disabled = false;
       document.getElementById('reroll').disabled = false;
 
-      const dishes = allDishes();
       const idx = topDishIndex();
-      lastPick = { dish: dishes[idx], idx };
-      flashResult(`今天吃 ${dishes[idx]}`, false);
-      pushHistory(dishes[idx]);
+      const dish = allDishes()[idx];
+      lastPick = { dish, idx };
+      const bad = false;
+      flashResult(bad ? '🀄 今天吃 ' + dish : '🍽️ 今天吃 ' + dish, false, bad);
+
+      // confetti on win
+      if (!bad) confetti();
+      // shake on bad
+      else shakeResult();
+
+      pushHistory(dish, bad);
     });
   }
 
@@ -543,21 +886,30 @@
     requestAnimationFrame(step);
   }
 
-  function flashResult(text, idle) {
+  function flashResult(text, idle, bad) {
     const r = document.getElementById('result');
     const b = document.getElementById('badge');
-    r.classList.toggle('idle', !!idle);
+    r.className = 'text ' + (idle ? 'idle' : '') + (bad ? ' bad' : '');
     r.textContent = text;
-    b.textContent = idle ? '提示' : '结果';
+    b.className = 'badge' + (bad ? ' bad' : '');
+    b.textContent = idle ? '提示' : (bad ? '恶意' : '结果');
+  }
+
+  function shakeResult() {
+    const r = document.getElementById('result');
+    r.style.animation = 'none';
+    void r.offsetWidth;
+    r.style.animation = 'shake .5s ease';
   }
 
   // ---- History ----
-  function pushHistory(dish) {
-    const entry = { dish, ts: Date.now() };
-    state.history.unshift(entry);
+  function pushHistory(dish, bad) {
+    state.history.unshift({ dish, bad, ts: Date.now() });
     if (state.history.length > 30) state.history.length = 30;
+    if (!state.collected.includes(dish)) state.collected.push(dish);
     save();
     renderHistory();
+    renderCollect();
   }
   function renderHistory() {
     const ul = document.getElementById('historyList');
@@ -568,8 +920,9 @@
     }
     for (const e of state.history) {
       const li = document.createElement('li');
+      if (e.bad) li.classList.add('bad');
       const left = document.createElement('span');
-      left.textContent = e.dish;
+      left.textContent = (e.bad ? '⚡ ' : '') + e.dish;
       const right = document.createElement('span');
       right.className = 't';
       right.textContent = fmtTime(e.ts);
@@ -582,23 +935,70 @@
     return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   }
 
+  // ---- Collection panel ----
+  function totalDishes() {
+    return state.dishes.length;
+  }
+  function totalBad() {
+    return state.badDishes.length;
+  }
+  function collectedNormal() {
+    return state.collected.filter(d => !isBad(d)).length;
+  }
+  function collectedBad() {
+    return state.collected.filter(d => isBad(d)).length;
+  }
+  function renderCollect() {
+    const box = document.getElementById('collect');
+    const total = totalDishes();
+    const bad = totalBad();
+    const normal = total - bad;
+    const cTotal = state.collected.length;
+    const cNormal = collectedNormal();
+    const cBad = collectedBad();
+
+    box.innerHTML = `
+      <div class="tile total">
+        <div class="num">${cTotal}</div>
+        <div class="lbl">收集总数 / ${total}</div>
+        <div class="progress"><i style="width:${total ? Math.round(cTotal/total*100) : 0}%"></i></div>
+        <div class="pct">${total ? Math.round(cTotal/total*100) : 0}% 解锁</div>
+      </div>
+      <div class="tile">
+        <div class="num">${cNormal}</div>
+        <div class="lbl">普通菜 / ${normal}</div>
+        <div class="progress"><i style="width:${normal ? Math.round(cNormal/normal*100) : 0}%"></i></div>
+        <div class="pct">${normal ? Math.round(cNormal/normal*100) : 0}% 解锁</div>
+      </div>
+      <div class="tile bad">
+        <div class="num">${cBad}</div>
+        <div class="lbl">恶意菜 / ${bad}</div>
+        <div class="progress"><i style="width:${bad ? Math.round(cBad/bad*100) : 0}%"></i></div>
+        <div class="pct">${bad ? Math.round(cBad/bad*100) : 0}% 解锁</div>
+      </div>
+    `;
+  }
+
   // ---- Render chips ----
   function renderChips() {
     const dishBox = document.getElementById('dishChips');
     dishBox.innerHTML = '';
     for (const d of state.dishes) {
+      const bad = isBad(d);
       const c = document.createElement('span');
-      c.className = 'chip';
-      c.textContent = d;
+      c.className = 'chip' + (bad ? ' bad' : '');
+      const flag = bad ? '<span class="flag">⚡恶意</span>' : '';
+      c.innerHTML = flag + escapeHtml(d);
       const x = document.createElement('button');
       x.className = 'x'; x.textContent = '✕';
       x.title = '移除 ' + d;
       x.onclick = () => {
         state.dishes = state.dishes.filter(v => v !== d);
+        state.badDishes = state.badDishes.filter(v => v !== d);
         for (const arr of Object.values(state.categories)) {
           const i = arr.indexOf(d); if (i >= 0) arr.splice(i, 1);
         }
-        save(); renderChips(); drawWheel(rotation);
+        save(); renderChips(); drawWheel(rotation); renderCollect();
       };
       c.appendChild(x);
       dishBox.appendChild(c);
@@ -607,8 +1007,9 @@
     const catBox = document.getElementById('categoryChips');
     catBox.innerHTML = '';
     for (const [name, dishes] of Object.entries(state.categories)) {
+      const bad = name.startsWith('恶意');
       const c = document.createElement('span');
-      c.className = 'chip' + (state.active.has(name) ? ' on' : '');
+      c.className = 'chip' + (state.active.has(name) ? ' on' : '') + (bad ? ' bad' : '');
       c.textContent = `${name}（${dishes.length}）`;
       c.title = '点击切换是否参与抽签';
       c.onclick = () => {
@@ -620,19 +1021,33 @@
     }
   }
 
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
   // ---- Add dish ----
+  let markBadPending = false;
   function addDish() {
     const input = document.getElementById('newDish');
     const v = input.value.trim();
     if (!v) return;
     if (state.dishes.includes(v)) { input.value = ''; return; }
     state.dishes.push(v);
-    // put it under the first active category, or '小吃/汤' if none
-    const targetCat = [...state.active][0] || Object.keys(state.categories)[0];
-    if (!state.categories[targetCat]) state.categories[targetCat] = [];
-    state.categories[targetCat].push(v);
+    if (markBadPending) {
+      state.badDishes.push(v);
+      const cat = Object.keys(state.categories).find(k => k.startsWith('恶意'));
+      if (!cat) state.categories['恶意·黑暗料理'] = [];
+      state.categories[cat].push(v);
+      if (!state.active.has(cat)) state.active.add(cat);
+    } else {
+      const targetCat = [...state.active].find(k => !k.startsWith('恶意')) || Object.keys(state.categories).find(k => !k.startsWith('恶意'));
+      if (!state.categories[targetCat]) state.categories[targetCat] = [];
+      state.categories[targetCat].push(v);
+    }
     input.value = '';
-    save(); renderChips(); drawWheel(rotation);
+    markBadPending = false;
+    document.getElementById('markBad').style.opacity = .55;
+    save(); renderChips(); drawWheel(rotation); renderCollect();
   }
 
   // ---- Wire up events ----
@@ -640,30 +1055,95 @@
   document.getElementById('reroll').onclick = spin;
   document.getElementById('hub').onclick = spin;
   document.getElementById('addDish').onclick = addDish;
-  document.getElementById('newDish').addEventListener('keydown', e => {
-    if (e.key === 'Enter') addDish();
-  });
+  document.getElementById('newDish').addEventListener('keydown', e => { if (e.key === 'Enter') addDish(); });
+  document.getElementById('markBad').onclick = () => {
+    markBadPending = !markBadPending;
+    document.getElementById('markBad').style.opacity = markBadPending ? '1' : '.55';
+  };
   document.getElementById('clearHistory').onclick = () => {
     if (!state.history.length) return;
-    if (!confirm('清空今日记录？')) return;
+    if (!confirm('清空抽签记录？（不影响收集统计）')) return;
     state.history = []; save(); renderHistory();
   };
-  document.getElementById('resetHistory').onclick = () => {
-    if (!state.history.length) return;
-    if (!confirm('清空今日记录？')) return;
-    state.history = []; save(); renderHistory();
+  document.getElementById('resetAll').onclick = () => {
+    if (!confirm('清空所有数据（菜品、记录、收集）并恢复默认？')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
   };
-
   window.addEventListener('keydown', e => {
     if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
       e.preventDefault(); spin();
     }
   });
-  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('resize', () => { resizeCanvas(); sizeConfetti(); });
+
+  // ---- Particles ----
+  function initParticles() {
+    const layer = document.getElementById('particles');
+    const N = 24;
+    for (let i = 0; i < N; i++) {
+      const s = document.createElement('span');
+      const size = 2 + Math.random() * 4;
+      s.style.width = s.style.height = size + 'px';
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.animationDuration = (12 + Math.random() * 14) + 's';
+      s.style.animationDelay = (-Math.random() * 20) + 's';
+      s.style.opacity = .3 + Math.random() * .4;
+      layer.appendChild(s);
+    }
+  }
+
+  // ---- Confetti ----
+  const confettiCanvas = document.getElementById('confetti');
+  const confettiCtx = confettiCanvas.getContext('2d');
+  let confettiPieces = [];
+  function sizeConfetti() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  function confetti() {
+    sizeConfetti();
+    const colors = ['#4de3ff','#a46bff','#ff5db1','#ffb02e','#ff5a3d','#2fbf71'];
+    for (let i = 0; i < 80; i++) {
+      confettiPieces.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 80,
+        w: 6 + Math.random() * 8,
+        h: 8 + Math.random() * 10,
+        vx: (Math.random() - .5) * 4,
+        vy: 2 + Math.random() * 4,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - .5) * .3,
+        color: colors[i % colors.length],
+        life: 120 + Math.random() * 60
+      });
+    }
+    if (!confettiRunning) confettiRunning = true, requestAnimationFrame(confettiLoop);
+  }
+  let confettiRunning = false;
+  function confettiLoop() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiPieces = confettiPieces.filter(p => p.life-- > 0 && p.y < confettiCanvas.height + 40);
+    for (const p of confettiPieces) {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      confettiCtx.save();
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate(p.rot);
+      confettiCtx.fillStyle = p.color;
+      confettiCtx.globalAlpha = Math.min(1, p.life / 40);
+      confettiCtx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      confettiCtx.restore();
+    }
+    if (confettiPieces.length) requestAnimationFrame(confettiLoop);
+    else confettiRunning = false;
+  }
 
   // ---- Init ----
+  initParticles();
+  sizeConfetti();
   renderChips();
   renderHistory();
+  renderCollect();
   resizeCanvas();
   drawWheel(0);
 })();
