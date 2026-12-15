@@ -740,7 +740,7 @@
       </div>
       <div class="tip" style="margin-top:12px">
         排行榜按 <b>收集菜品总数</b> 排序（普通 + 恶意 + 神品）。
-        每抽一次，自动同步到 GitHub Gist，所有玩家每 5 秒刷新一次。
+        玩家本地自动收集，输入昵称后数据会由维护者定期同步到 Gist，每 5 秒刷新一次。
       </div>
     </section>
 
@@ -833,7 +833,6 @@ const BAD_FOODS = [
    ============================================================ */
 const GIST_CONFIG = {
   gistId: '257f6184d6f3acc2b8ab4dd26239fef5',
-  writeToken: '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',
   pollIntervalMs: 5000
 };
 
@@ -1347,49 +1346,10 @@ async function pollGist() {
 }
 
 async function syncToGist() {
-  if (!GIST_CONFIG.writeToken || !state.nickname) return;
-  try {
-    // fetch current
-    const rawUrl = `https://gist.githubusercontent.com/bigfishqaq/${GIST_CONFIG.gistId}/raw`;
-    const r = await fetch(rawUrl + '/leaderboard.json', { cache: 'no-store' });
-    const text = await r.text();
-    const data = text.trim() ? JSON.parse(text) : {};
-
-    // update my entry
-    data[state.nickname] = {
-      name: state.nickname,
-      total: state.collected.length,
-      normalCount: state.collected.filter(d => !isBad(d) && !isGod(d)).length,
-      badCount: state.collected.filter(isBad).length,
-      godCount: state.collected.filter(isGod).length,
-      lastDish: state.history[0]?.dish,
-      lastType: state.history[0]?.type,
-      lastTs: Date.now()
-    };
-
-    // fetch gist revision
-    const h = {
-      Authorization: 'token ' + GIST_CONFIG.writeToken,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json'
-    };
-    const gr = await fetch(`https://api.github.com/gists/${GIST_CONFIG.gistId}`, { headers: h });
-    const gist = await gr.json();
-    const revision = gist.files['leaderboard.json'].sha;
-    const commitBody = {
-      files: { 'leaderboard.json': { sha: revision, content: JSON.stringify(data) } }
-    };
-    await fetch(`https://api.github.com/gists/${GIST_CONFIG.gistId}`, {
-      method: 'POST',
-      headers: h,
-      body: JSON.stringify(commitBody)
-    });
-
-    // re-poll
-    await pollGist();
-  } catch (e) {
-    console.error('gist sync failed:', e);
-  }
+  // 只读模式：前端不能直接写 Gist（避免 token 泄露）。
+  // 玩家收集数据保存在本地 localStorage；
+  // 排行榜展示的是 Gist 里已同步过的玩家（由维护者定期手动 push 一次）。
+  // 未来可改为后端代理模式（Vercel 等）实现真正的实时多人。
 }
 
 function showMe() {
