@@ -740,7 +740,7 @@
       </div>
       <div class="tip" style="margin-top:12px">
         排行榜按 <b>收集菜品总数</b> 排序（普通 + 恶意 + 神品）。
-        每抽一次，自动同步到服务器，所有玩家实时看到。
+        每抽一次，自动同步到 GitHub Gist，所有玩家每 5 秒刷新一次。
       </div>
     </section>
 
@@ -780,7 +780,7 @@
   </div>
 </main>
 
-<footer>纯前端 + Firebase 实时同步 · 分享链接即可玩</footer>
+<footer>纯前端 + GitHub Gist 同步 · 分享链接即可玩</footer>
 
 <script>
 /* ============================================================
@@ -829,9 +829,13 @@ const BAD_FOODS = [
 ];
 
 /* ============================================================
-   Firebase config（占位，稍后替换）
+   GitHub Gist config（排行榜后端）
    ============================================================ */
-const FIREBASE_CONFIG = null; // TODO: 替换为 { apiKey, authDomain, databaseURL, projectId }
+const GIST_CONFIG = {
+  gistId: '257f6184d6f3acc2b8ab4dd26239fef5',
+  writeToken: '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',
+  pollIntervalMs: 5000
+};
 
 /* ============================================================
    数据模型
@@ -906,9 +910,23 @@ function allDishes() {
 function isBad(d) { return state.badDishes.includes(d); }
 function isGod(d) { return state.godDishes.includes(d); }
 function dishType(d) { if (isGod(d)) return 'god'; if (isBad(d)) return 'bad'; return 'normal'; }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function ago(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return s + ' 秒前';
+  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
+  if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
+  return Math.floor(s / 86400) + ' 天前';
+}
 
 /* ============================================================
-   Wheel canvas
+   Canvas
    ============================================================ */
 const canvas = document.getElementById('wheel');
 const ctx = canvas.getContext('2d');
@@ -1144,7 +1162,7 @@ function pushHistory(dish, type) {
   save();
   renderHistory();
   renderCollect();
-  syncToFirebase(dish, type);
+  syncToGist();
 }
 function renderHistory() {
   const ul = document.getElementById('historyList');
@@ -1165,10 +1183,6 @@ function renderHistory() {
     li.appendChild(left); li.appendChild(right);
     ul.appendChild(li);
   }
-}
-function fmtTime(ts) {
-  const d = new Date(ts);
-  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 }
 
 function renderCollect() {
@@ -1263,9 +1277,6 @@ function renderChips() {
     catBox.appendChild(c);
   }
 }
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
 
 function addDish() {
   const input = document.getElementById('newDish');
@@ -1289,26 +1300,17 @@ function addDish() {
 }
 
 /* ============================================================
-   Identity & Leaderboard (Firebase)
+   Identity & Leaderboard (GitHub Gist)
    ============================================================ */
-let db = null;
-let playersRef = null;
-let unsubscribers = [];
+let gistCache = {};
+let gistLastUpdated = 0;
+let polling = false;
 
-function initFirebase() {
-  if (!FIREBASE_CONFIG) {
-    document.getElementById('liveTag').classList.add('off');
-    document.getElementById('liveTag').firstElementChild.outerHTML = '<span class="dot"></span>离线（未配置 Firebase）';
-    document.getElementById('leaderboard').innerHTML =
-      '<div style="color:var(--muted);font-size:13px;padding:12px;text-align:center">未配置 Firebase，仅本地记录<br/>稍后在代码里替换 FIREBASE_CONFIG 即可启用多人同步</div>';
-    return;
-  }
-  const { initializeApp } = window.firebase;
-  const app = initializeApp(FIREBASE_CONFIG);
-  db = window.firebase.database(app);
-  playersRef = db.ref('players');
+function initGist() {
+  const liveTag = document.getElementById('liveTag');
+  liveTag.classList.remove('off');
 
-  // local nickname → sync
+  // local nickname
   const nickInput = document.getElementById('nickname');
   nickInput.value = state.nickname;
   if (state.nickname) showMe();
@@ -1318,29 +1320,76 @@ function initFirebase() {
     save();
     if (state.nickname) showMe();
     else hideMe();
+    if (state.nickname) syncToGist();
   });
 
-  // subscribe
-  playersRef.on('value', snap => {
-    const val = snap.val() || {};
-    renderLeaderboard(val);
-  });
-  document.getElementById('liveTag').classList.remove('off');
+  // poll
+  pollGist();
+  setInterval(pollGist, GIST_CONFIG.pollIntervalMs);
 }
 
-function syncToFirebase(dish, type) {
-  if (!db || !state.nickname) return;
-  const me = db.ref('players/' + state.nickname);
-  const prev = state.collected;
-  // update collected (dedup)
-  me.child('collected').set(prev);
-  me.child('lastDish').set(dish);
-  me.child('lastType').set(type);
-  me.child('lastTs').set(Date.now());
-  me.child('total').set(prev.length);
-  me.child('godCount').set(prev.filter(isGod).length);
-  me.child('badCount').set(prev.filter(isBad).length);
-  me.child('normalCount').set(prev.length - prev.filter(isGod).length - prev.filter(isBad).length);
+async function pollGist() {
+  if (polling) return;
+  polling = true;
+  try {
+    const url = `https://gist.githubusercontent.com/bigfishqaq/${GIST_CONFIG.gistId}/raw`;
+    const r = await fetch(url + '/leaderboard.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const text = await r.text();
+    gistCache = text.trim() ? JSON.parse(text) : {};
+    gistLastUpdated = Date.now();
+    renderLeaderboard(gistCache);
+  } catch (e) {
+    console.warn('gist poll failed:', e);
+  } finally {
+    polling = false;
+  }
+}
+
+async function syncToGist() {
+  if (!GIST_CONFIG.writeToken || !state.nickname) return;
+  try {
+    // fetch current
+    const rawUrl = `https://gist.githubusercontent.com/bigfishqaq/${GIST_CONFIG.gistId}/raw`;
+    const r = await fetch(rawUrl + '/leaderboard.json', { cache: 'no-store' });
+    const text = await r.text();
+    const data = text.trim() ? JSON.parse(text) : {};
+
+    // update my entry
+    data[state.nickname] = {
+      name: state.nickname,
+      total: state.collected.length,
+      normalCount: state.collected.filter(d => !isBad(d) && !isGod(d)).length,
+      badCount: state.collected.filter(isBad).length,
+      godCount: state.collected.filter(isGod).length,
+      lastDish: state.history[0]?.dish,
+      lastType: state.history[0]?.type,
+      lastTs: Date.now()
+    };
+
+    // fetch gist revision
+    const h = {
+      Authorization: 'token ' + GIST_CONFIG.writeToken,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    };
+    const gr = await fetch(`https://api.github.com/gists/${GIST_CONFIG.gistId}`, { headers: h });
+    const gist = await gr.json();
+    const revision = gist.files['leaderboard.json'].sha;
+    const commitBody = {
+      files: { 'leaderboard.json': { sha: revision, content: JSON.stringify(data) } }
+    };
+    await fetch(`https://api.github.com/gists/${GIST_CONFIG.gistId}`, {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify(commitBody)
+    });
+
+    // re-poll
+    await pollGist();
+  } catch (e) {
+    console.error('gist sync failed:', e);
+  }
 }
 
 function showMe() {
@@ -1354,7 +1403,7 @@ function hideMe() {
 
 function renderLeaderboard(players) {
   const box = document.getElementById('leaderboard');
-  const arr = Object.entries(players).map(([name, p]) => ({ name, ...p }));
+  const arr = Object.values(players).map(p => ({ ...p, name: p.name }));
   arr.sort((a, b) => (b.total || 0) - (a.total || 0));
   if (!arr.length) {
     box.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px;text-align:center">还没有玩家，输入昵称来加入</div>';
@@ -1385,13 +1434,6 @@ function renderLeaderboard(players) {
     `;
     box.appendChild(row);
   });
-}
-function ago(ts) {
-  const s = Math.floor((Date.now() - ts) / 1000);
-  if (s < 60) return s + ' 秒前';
-  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
-  if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
-  return Math.floor(s / 86400) + ' 天前';
 }
 
 /* ============================================================
@@ -1540,11 +1582,7 @@ renderHistory();
 renderCollect();
 resizeCanvas();
 drawWheel(0);
-initFirebase();
+initGist();
 </script>
-
-<!-- Firebase v9 compat -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </body>
 </html>
